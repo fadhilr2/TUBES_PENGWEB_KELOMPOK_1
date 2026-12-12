@@ -22,6 +22,7 @@ import {
 import { usesBearerOnly } from './auth/tokens';
 
 export async function createApp() {
+  const production = process.env.NODE_ENV === 'production';
   if (
     !process.env.DATABASE_URL ||
     !process.env.SESSION_SECRET ||
@@ -44,7 +45,7 @@ export async function createApp() {
     bodyParser: false,
     logger: ['error', 'warn', 'log'],
   });
-  if (process.env.NODE_ENV === 'production') {
+  if (production) {
     app.getHttpAdapter().getInstance().set('trust proxy', 1);
   }
   app.use(
@@ -67,16 +68,19 @@ export async function createApp() {
     throw new Error('SESSION_DAYS must be between 1 and 30');
   }
   const origins = (
-    process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173'
-  ).split(',');
-  origins.push(
-    `http://localhost:${process.env.PORT || 3001}`,
-    `http://127.0.0.1:${process.env.PORT || 3001}`,
-  );
+    process.env.FRONTEND_ORIGIN || (production ? '' : 'http://localhost:5173,http://127.0.0.1:5173')
+  )
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+  if (!production) {
+    origins.push(
+      `http://localhost:${process.env.PORT || 3001}`,
+      `http://127.0.0.1:${process.env.PORT || 3001}`,
+    );
+  }
   app.enableCors({ origin: origins, credentials: true });
-  app.use(
-    helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false }),
-  );
+  app.use(helmet({ contentSecurityPolicy: production ? undefined : false }));
   app.use((request: Request, response: Response, next: NextFunction) => {
     response.setHeader('X-Request-Id', randomUUID());
     response.setHeader('Cache-Control', 'no-store');
@@ -93,7 +97,7 @@ export async function createApp() {
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        secure: production,
         maxAge: days * 86400000,
       },
     }),
@@ -153,7 +157,7 @@ export async function createApp() {
   );
   app.useGlobalInterceptors(new ResponseInterceptor());
   app.useGlobalFilters(new ApiExceptionFilter());
-  if (process.env.NODE_ENV !== 'production') {
+  if (!production || process.env.SWAGGER_ENABLED === 'true') {
     const config = new DocumentBuilder()
       .setTitle('SewaSkill API')
       .setDescription(
@@ -180,7 +184,9 @@ async function bootstrap() {
   try {
     const app = await createApp();
     const port = Number(process.env.PORT || 3001);
-    await app.listen(port, '127.0.0.1');
+    const host =
+      process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+    await app.listen(port, host);
   } catch (error) {
     let message = 'Startup failed';
     if (error instanceof Error) {
