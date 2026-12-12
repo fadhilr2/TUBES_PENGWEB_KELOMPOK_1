@@ -20,6 +20,7 @@ Kedua proyek menggunakan npm workspaces dan satu `package-lock.json` di root. Da
 - Pengelolaan jasa dengan satu atau beberapa paket bernama dan berharga masing-masing.
 - Ulasan milik pengguna yang dapat ditambah, diperbarui, dan dihapus.
 - Pesanan dengan brief, deadline opsional, kontak, dan metadata lampiran.
+- Penyusunan draf brief dengan Gemini. Pembeli meninjau hasilnya sebelum mengisi brief pesanan.
 - Simulasi pembayaran berhasil/gagal, pengiriman hasil, penerimaan, komplain, dan refund.
 - Dashboard penyedia, moderasi jasa, manajemen akun, dan audit aktivitas admin.
 
@@ -33,12 +34,7 @@ Kedua proyek menggunakan npm workspaces dan satu `package-lock.json` di root. Da
 
 Jalankan seluruh perintah berikut dari root repository.
 
-```bash
-npm install
-npm run setup:env
-```
-
-`setup:env` membuat `backend/.env` dengan `SESSION_SECRET` dan `JWT_SECRET` acak dan mempertahankan file yang sudah ada. Isi koneksi `DATABASE_URL` dan `TEST_DATABASE_URL` sesuai PostgreSQL lokal. Langkah pembuatan role dan database tersedia pada [panduan database backend](backend/README.md#database-lokal).
+Jalankan `npm ci`. Buat `backend/.env` dari [contoh environment](backend/.env.example) jika belum ada. Isi `DATABASE_URL`, `TEST_DATABASE_URL`, `SESSION_SECRET`, dan `JWT_SECRET` sesuai [panduan database backend](backend/README.md#database-lokal).
 
 ### 2. Siapkan database
 
@@ -88,18 +84,18 @@ Backend menghitung biaya layanan sebesar 5%. Pembayaran berhasil mengurangi tota
 
 ## Perintah pengembangan
 
-| Perintah dari root     | Fungsi                                         |
-| ---------------------- | ---------------------------------------------- |
-| `npm run dev`          | Jalankan kedua proyek                          |
-| `npm run lint`         | Periksa frontend dan TypeScript backend        |
-| `npm run build`        | Build kedua proyek                             |
-| `npm run format`       | Rapikan source dan dokumentasi dengan Prettier |
-| `npm run format:check` | Periksa format tanpa mengubah file             |
-| `npm run test:backend` | Jalankan pengujian API dan transaksi           |
-| `npm run test:browser` | Jalankan alur UI dan pemeriksaan responsif     |
-| `npm audit`            | Periksa advisory dependency pada lockfile      |
+| Perintah dari root             | Fungsi                                         |
+| ------------------------------ | ---------------------------------------------- |
+| `npm run dev`                  | Jalankan kedua proyek                          |
+| `npm run lint`                 | Periksa frontend dan TypeScript backend        |
+| `npm run build`                | Build kedua proyek                             |
+| `npm run format`               | Rapikan source dan dokumentasi dengan Prettier |
+| `npm run format:check`         | Periksa format tanpa mengubah file             |
+| `npm run test:backend`         | Jalankan pengujian API dan transaksi           |
+| `npm run test:unit -w backend` | Uji respons Gemini dengan mock                 |
+| `npm audit`                    | Periksa advisory dependency pada lockfile      |
 
-Pengujian API dan browser memakai `sewaskill_test` serta membersihkan fixture di database test tersebut. Jalankan secara bergantian. Setup browser dan rincian pengujian tersedia pada [README frontend](frontend/README.md#pengujian-browser) dan [README backend](backend/README.md#pengujian).
+Vitest memakai database lokal `sewaskill_test` untuk pengujian API dan membersihkan fixture di database tersebut. Lihat [panduan pengujian backend](backend/README.md#pengujian-dengan-vitest).
 
 ## Batas aplikasi
 
@@ -111,7 +107,7 @@ Environment lokal, database, `node_modules`, build output, dan artefak pengujian
 
 - [Frontend](frontend/README.md): halaman, komponen, ikon, konfigurasi API, dan pengujian UI.
 - [Backend](backend/README.md): database, environment, endpoint, autentikasi, dan aturan transaksi.
-- [PRD](docs/PRD.md): kebutuhan dan cakupan implementasi.
+- [Deployment](backend/README.md#deployment-sewaskill): konfigurasi Neon, Render, Vercel, dan verifikasi produksi.
 
 ## Tim pengembang
 

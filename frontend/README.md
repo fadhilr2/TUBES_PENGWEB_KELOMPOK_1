@@ -108,19 +108,6 @@ Logo dan ilustrasi disimpan di `public/`. Kredit foto tersedia pada [photo-credi
 
 Jalankan `npm run format` atau `npm run format:check` dari root untuk Prettier kedua proyek dan dokumentasinya.
 
-## Pengujian browser
-
-Runner memakai Brave pada endpoint CDP khusus `127.0.0.1:9222` dan database `sewaskill_test`. Pada Windows:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-browser.ps1
-npm run test:browser
-```
-
-Jalankan dari root. Runner memulai API dan Vite pada port sementara, menjalankan alur pencari/penyedia/admin, memeriksa layout desktop/mobile, lalu menghentikan proses miliknya. Screenshot disimpan pada `artifacts/` yang diabaikan Git.
-
-Runner membersihkan data database test. Jangan menjalankannya bersamaan dengan `npm run test:backend`. Database development tidak di-reset.
-
 ## Batas fitur
 
 Saldo dan pembayaran merupakan simulasi. Lampiran hanya metadata. Data localStorage versi lama tidak diimpor. Cache mengambil halaman API yang diperlukan untuk mempertahankan filter UI; pengambilan incremental untuk dataset besar belum menjadi target MVP.

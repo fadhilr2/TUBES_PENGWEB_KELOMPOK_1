@@ -12,7 +12,7 @@ REST API NestJS untuk akun, katalog jasa, paket, ulasan, pesanan, saldo simulasi
 - JWT (`@nestjs/jwt`, HS256) sebagai kredensial login, dengan pencabutan token di PostgreSQL.
 - `express-session` dan `connect-pg-simple` hanya menyimpan token CSRF.
 - `csrf-sync`, pemeriksaan origin, Helmet, dan pembatasan percobaan autentikasi.
-- Swagger pada environment non-production.
+- Swagger pada environment non-production atau ketika `SWAGGER_ENABLED=true`.
 
 ## Database lokal
 
@@ -45,12 +45,13 @@ Database `sewaskill` digunakan aplikasi. Database `sewaskill_test` hanya untuk p
 
 Jalankan dari root repository:
 
+Jalankan `npm ci`. Buat `backend/.env` dari [.env.example](.env.example) jika belum ada. Buat dua nilai acak berbeda untuk `SESSION_SECRET` dan `JWT_SECRET` dengan menjalankan perintah berikut dua kali.
+
 ```bash
-npm install
-npm run setup:env
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-Helper membuat `backend/.env` dari [.env.example](.env.example) dan menghasilkan `SESSION_SECRET` dan `JWT_SECRET` acak. File yang sudah ada tidak ditimpa. Isi kedua connection string menggunakan kredensial PostgreSQL lokal:
+Isi kedua connection string menggunakan kredensial PostgreSQL lokal.
 
 ```dotenv
 DATABASE_URL=postgresql://sewaskill:replace-with-your-local-password@127.0.0.1:5432/sewaskill?schema=public
@@ -98,7 +99,7 @@ Seed mengambil fixture dari `prisma/fixtures/demo.json`, mempertahankan ID dan o
 | Readiness  | [http://127.0.0.1:3001/api/v1/health](http://127.0.0.1:3001/api/v1/health) |
 | Swagger    | [http://127.0.0.1:3001/api/docs](http://127.0.0.1:3001/api/docs)           |
 
-Server development bind ke `127.0.0.1`. Swagger hanya dibuat pada environment non-production.
+Server bind ke `127.0.0.1` pada development dan `0.0.0.0` pada production. Gunakan `HOST` untuk mengubahnya. Lihat [panduan deployment](#deployment-sewaskill) untuk Neon, Render, dan Vercel.
 
 ## Struktur source
 
@@ -176,7 +177,7 @@ Register hanya membuat akun `pencari`. Akun admin berasal dari seed development;
 | `/admin`              | Ringkasan, keputusan pesanan, akun, moderasi jasa, dan log                      |
 | `/health`             | Readiness layanan dan database                                                  |
 
-Daftar method, body, dan akses setiap endpoint tersedia pada [PRD](../docs/PRD.md#7-kontrak-rest-api) serta Swagger.
+Daftar method, body, dan akses setiap endpoint tersedia di Swagger.
 
 Respons resource tunggal dibungkus `data`. Daftar menggunakan `data` dan `meta` berisi `page`, `pageSize`, serta `total`. Default `pageSize` adalah 20 dan maksimum 100. Respons delete tanpa body memakai HTTP 204.
 
@@ -208,7 +209,7 @@ Schema mencakup akun, sesi, jasa, paket, pesanan, ulasan, favorit, recent, log, 
 | `npm run db:seed`          | `npm run db:seed`      | Isi fixture development               |
 | `npm run test:backend`     | `npm run test`         | Build dan pengujian API               |
 
-## Pengujian
+## Pengujian dengan Vitest
 
 ```bash
 npm run test:backend
@@ -219,6 +220,12 @@ Jalankan dari root. Runner memverifikasi target database lokal `sewaskill_test`,
 Pengujian mencakup proyeksi publik, autentikasi, CSRF/origin, akses role, ownership, CRUD, nominal pesanan, saldo, request paralel, refund, recent, serta persistensi sesi setelah restart API. Jangan menjalankan runner bersamaan dengan pengujian browser karena keduanya menggunakan database test yang sama.
 
 Pengujian integrasi (24 tes) mencakup pemeriksaan JWT: flag cookie, klaim minimal, token palsu (alg none, HS512, secret lain, kedaluwarsa, audience/issuer salah), pencabutan saat logout, mode Bearer, serta startup yang menolak `JWT_SECRET` lemah.
+
+## Gemini API
+
+Masukkan `GEMINI_API_KEY` di `backend/.env`. Model default adalah `gemini-flash-latest` dan dapat diatur lewat `GEMINI_MODEL`.
+
+`POST /api/v1/ai/brief-draft` menerima `{"brief":"Butuh logo kedai kopi bergaya minimalis."}` dan mengembalikan `{"data":{"brief":"..."}}`. Endpoint memakai JWT untuk pencari atau penyedia, validasi DTO, rate limit, batas waktu, dan validasi ulang hasil Gemini. Form mengirim teks brief saja. Pembeli meninjau draf sebelum menerapkannya dan menyimpan pesanan lewat alur biasa. Saat Gemini tidak tersedia, brief manual tetap bisa dipakai.
 
 ## Midtrans Sandbox
 
@@ -262,3 +269,56 @@ Perintah root ini menghapus data demo pada target lokal dan menjalankan seed kem
 ## Batas fitur
 
 API hanya terhubung ke Midtrans mode sandbox. Transfer uang sungguhan, chat, OAuth, dan layanan email tidak tersedia. Saldo tetap simulasi; lampiran hanya metadata. Pengujian frontend dan catatan hasil tersedia pada [README frontend](../frontend/README.md).
+
+## Deployment SewaSkill
+
+Frontend React dibangun Vercel dari root monorepo. Vercel meneruskan `/api/*` dan `/uploads/*` ke Render. Browser memakai origin frontend untuk API agar cookie JWT dan CSRF bekerja saat kedua layanan memakai domain yang berbeda.
+
+### 1. Database Neon
+
+1. Buat proyek PostgreSQL dan pilih region yang dekat dengan backend.
+2. Ambil dua connection string dari **Connect**, pooled untuk `DATABASE_URL` dan direct untuk `DIRECT_URL`. Pertahankan opsi TLS pada keduanya.
+3. Gunakan database kosong untuk deployment pertama. Render menjalankan migrasi Prisma dari repo sebelum server mulai. Seed lokal berisi akun dan kata sandi demo yang tercantum di README. Buat akun demo khusus dan data ujian melalui aplikasi untuk deployment publik.
+
+Setelah pengelola mendaftarkan akunnya, pengelola database dapat menetapkan role awal melalui Neon SQL Editor. Sesuaikan alamat dengan akun yang sudah diverifikasi.
+
+```sql
+UPDATE "User"
+SET role = 'admin'
+WHERE email = 'admin-kelompok@example.com'
+  AND status = 'aktif'
+  AND "deletedAt" IS NULL
+RETURNING id, email, role;
+```
+
+### 2. API Render
+
+Impor repository sebagai Blueprint dengan [render.yaml](../render.yaml), pilih branch `deva` untuk validasi kelompok, lalu isi variabel berikut.
+
+| Variabel                       | Nilai                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `DATABASE_URL`                 | URL pooled Neon                                                        |
+| `DIRECT_URL`                   | URL direct Neon                                                        |
+| `FRONTEND_ORIGIN`              | Origin HTTPS Vercel, tanpa path. Pisahkan beberapa origin dengan koma. |
+| `SESSION_SECRET`, `JWT_SECRET` | Dua nilai acak berbeda. Blueprint dapat membuat keduanya.              |
+| `GEMINI_API_KEY`               | Kunci Gemini dari Google AI Studio yang disimpan di Render             |
+| `GEMINI_MODEL`                 | `gemini-flash-latest`                                                  |
+| `MIDTRANS_SERVER_KEY`          | Server key dari Midtrans Sandbox untuk mengaktifkan checkout Snap      |
+| `SWAGGER_ENABLED`              | `true` untuk membuka dokumentasi selama penilaian                      |
+
+Pada paket Free, `startCommand` menjalankan `npm run db:migrate` sebelum `npm run start --workspace backend`. Health check menunggu penyambungan ke database. Swagger tersedia di `/api/docs` dan spesifikasi OpenAPI di `/api/docs-json`. Untuk unggahan yang harus bertahan setelah redeploy, gunakan disk persisten Render dan arahkan `STORAGE_DIR` ke mount path. Filesystem paket Free dapat hilang saat restart atau redeploy.
+
+### 3. Frontend Vercel
+
+1. Gunakan root monorepo sebagai **Root Directory**. [vercel.ts](../vercel.ts) mengatur build workspace frontend, output `frontend/dist`, proxy, dan fallback React Router.
+2. Isi `API_PROXY_TARGET` dengan origin HTTPS layanan Render. Biarkan `VITE_API_BASE_URL` memakai `/api/v1`. Jika proyek dipakai untuk preview dan production, atur target masing-masing environment sesuai backend yang digunakan.
+3. Isi `FRONTEND_ORIGIN` di Render dengan URL Vercel final. Jalankan deployment baru setelah mengubah environment.
+
+### 4. Bukti penilaian
+
+- Buka `/api/v1/health` dari domain Vercel. Hasil yang diharapkan adalah HTTP 200 dengan status database `ready`.
+- Buka URL publik `/katalog`, lalu refresh untuk menguji deep link. Login dan coba buka fitur yang sesuai role.
+- Tulis draf di form pesanan, klik **Rapikan dengan Gemini**, tinjau hasilnya, lalu klik **Gunakan draf**. Penyimpanan terjadi lewat tombol **Lanjut ke pembayaran**.
+- Uji pembuatan jasa, pesanan, pembayaran demo, dan tindakan admin. Lampirkan tautan frontend, Swagger, dan screenshot dari deployment yang berhasil.
+
+Referensi platform: [Neon dan Prisma](https://neon.com/docs/guides/prisma), [Render Blueprint](https://render.com/docs/blueprint-spec), [konfigurasi Vercel](https://vercel.com/docs/project-configuration/vercel-ts), [Gemini REST API](https://aistudio.google.com/api-reference/generate-content/generate-content).
