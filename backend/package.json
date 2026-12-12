@@ -11,7 +11,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "tsx prisma/reset.ts",
-    "test": "npm run build && tsx --test --test-concurrency=1 test/api.test.ts"
+    "test": "npm run build && vitest run",
+    "test:unit": "vitest run test/deva/ai.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.9",
@@ -44,6 +45,7 @@
     "@types/pg": "^8.15.6",
     "prisma": "6.19.3",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
   }
 }

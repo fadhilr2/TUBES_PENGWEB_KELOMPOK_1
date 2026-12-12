@@ -16,7 +16,6 @@
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces",
     "preview": "npm run preview -w frontend",
-    "setup:env": "node scripts/setup-env.mjs",
     "db:generate": "npm run db:generate -w backend",
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed": "npm run db:seed -w backend",
@@ -27,12 +26,16 @@
     "format:check": "prettier --check ."
   },
   "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "cross-spawn": "7.1.2",
     "deepmerge-ts": "^8.0.0",
     "minimatch": "^11.0.1"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
-    "prettier": "^3.8.0",
-    "playwright-core": "^1.58.0"
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.8.0"
   }
 }
