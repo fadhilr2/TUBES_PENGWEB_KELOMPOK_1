@@ -293,7 +293,7 @@ RETURNING id, email, role;
 
 ### 2. API Render
 
-Impor repository sebagai Blueprint dengan [render.yaml](../render.yaml), pilih branch `deva` untuk validasi kelompok, lalu isi variabel berikut.
+Impor repository sebagai Blueprint dengan [render.yaml](../render.yaml), pilih branch `main` untuk deployment production, lalu isi variabel berikut.
 
 | Variabel                       | Nilai                                                                  |
 | ------------------------------ | ---------------------------------------------------------------------- |
