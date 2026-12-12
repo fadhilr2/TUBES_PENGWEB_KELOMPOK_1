@@ -24,6 +24,127 @@ Kedua proyek menggunakan npm workspaces dan satu `package-lock.json` di root. Da
 - Simulasi pembayaran berhasil/gagal, pengiriman hasil, penerimaan, komplain, dan refund.
 - Dashboard penyedia, moderasi jasa, manajemen akun, dan audit aktivitas admin.
 
+## Aplikasi online
+
+| Layanan        | Alamat                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| Frontend       | [sewaskill-kelompok-1.vercel.app](https://sewaskill-kelompok-1.vercel.app)                             |
+| Swagger UI     | [sewaskill-kelompok-1.vercel.app/api/docs](https://sewaskill-kelompok-1.vercel.app/api/docs)           |
+| OpenAPI (JSON) | [sewaskill-kelompok-1.vercel.app/api/docs-json](https://sewaskill-kelompok-1.vercel.app/api/docs-json) |
+| Health check   | [sewaskill-kelompok-1.vercel.app/api/v1/health](https://sewaskill-kelompok-1.vercel.app/api/v1/health) |
+| API (Render)   | [sewaskill-kelompok-1-api.onrender.com](https://sewaskill-kelompok-1-api.onrender.com/api/v1/health)   |
+
+Frontend berjalan di Vercel, API di Render, dan database di Neon. API memakai paket gratis Render, sehingga request pertama setelah lama tidak dipakai bisa memakan waktu sekitar satu menit. Database production tidak berisi [akun development](#akun-development); daftar akun baru lewat halaman register.
+
+### Mencoba API lewat Swagger
+
+Buka Swagger dari domain Vercel. Request `POST`, `PATCH`, `PUT`, dan `DELETE` dari domain Render ditolak dengan `ORIGIN_REJECTED`.
+
+1. Jalankan `GET /api/v1/auth/csrf` (**Try it out**, lalu **Execute**) dan salin `data.token`.
+2. Klik **Authorize**, tempel token pada kolom `csrf` (`X-CSRF-Token`), lalu klik **Authorize**.
+3. Jalankan `POST /api/v1/auth/register` untuk akun baru, atau `POST /api/v1/auth/login`. Browser menyimpan cookie login secara otomatis.
+4. Login mengganti token CSRF. Ulangi langkah 1 dan 2 (klik **Logout** pada kolom `csrf` dulu) sebelum menjalankan request yang mengubah data.
+
+Contoh body register:
+
+```json
+{
+  "name": "Nama Kamu",
+  "email": "kamu@example.com",
+  "password": "minimal-6-karakter",
+  "location": "Denpasar"
+}
+```
+
+Klien non-browser dapat memakai token Bearer. Langkahnya ada di [README backend](backend/README.md#klien-lain-misalnya-mobile-bearer).
+
+## Endpoint API
+
+Semua path diawali `/api/v1`. Balasan sukses dibungkus dalam `data`. Balasan gagal berisi `error.code`, `error.message`, `error.fields`, dan `requestId`.
+
+Kolom **Akses**: _publik_ tanpa login, _login_ untuk semua peran, selain itu hanya peran yang disebut.
+
+### Autentikasi dan akun
+
+| Method   | Path                       | Akses            | Fungsi                  |
+| -------- | -------------------------- | ---------------- | ----------------------- |
+| `GET`    | `/auth/csrf`               | publik           | Ambil token CSRF        |
+| `POST`   | `/auth/register`           | publik           | Daftar sebagai pencari  |
+| `POST`   | `/auth/login`              | publik           | Login                   |
+| `POST`   | `/auth/logout`             | login            | Logout dan cabut token  |
+| `GET`    | `/auth/me`                 | login            | Data akun aktif         |
+| `PATCH`  | `/users/me`                | login            | Ubah profil             |
+| `DELETE` | `/users/me`                | pencari/penyedia | Hapus akun sendiri      |
+| `POST`   | `/users/me/provider`       | pencari          | Daftar menjadi penyedia |
+| `GET`    | `/users/me/favorites`      | pencari/penyedia | Daftar favorit          |
+| `PUT`    | `/users/me/favorites/{id}` | pencari/penyedia | Tambah favorit          |
+| `DELETE` | `/users/me/favorites/{id}` | pencari/penyedia | Hapus favorit           |
+| `GET`    | `/users/me/recent`         | pencari/penyedia | Jasa terakhir dilihat   |
+| `POST`   | `/users/me/recent/{id}`    | pencari/penyedia | Catat jasa dilihat      |
+
+### Katalog, jasa, dan ulasan
+
+| Method   | Path                      | Akses    | Fungsi                         |
+| -------- | ------------------------- | -------- | ------------------------------ |
+| `GET`    | `/catalog/meta`           | publik   | Data pilihan filter katalog    |
+| `GET`    | `/services`               | publik   | Cari, filter, dan urutkan jasa |
+| `GET`    | `/services/{id}`          | publik   | Detail jasa                    |
+| `POST`   | `/services`               | penyedia | Tambah jasa                    |
+| `PATCH`  | `/services/{id}`          | penyedia | Ubah jasa sendiri              |
+| `DELETE` | `/services/{id}`          | penyedia | Hapus jasa sendiri             |
+| `GET`    | `/users/me/services`      | penyedia | Daftar jasa sendiri            |
+| `GET`    | `/users/me/services/{id}` | penyedia | Detail jasa sendiri            |
+| `GET`    | `/services/{id}/reviews`  | publik   | Daftar ulasan jasa             |
+| `POST`   | `/services/{id}/reviews`  | pencari  | Tambah ulasan                  |
+| `PATCH`  | `/reviews/{id}`           | pencari  | Ubah ulasan sendiri            |
+| `DELETE` | `/reviews/{id}`           | pencari  | Hapus ulasan sendiri           |
+| `POST`   | `/media/images`           | login    | Unggah gambar                  |
+
+### Pesanan dan pembayaran
+
+| Method   | Path                              | Akses            | Fungsi                                |
+| -------- | --------------------------------- | ---------------- | ------------------------------------- |
+| `GET`    | `/orders`                         | pencari/penyedia | Daftar pesanan sendiri                |
+| `POST`   | `/orders`                         | pencari          | Buat pesanan                          |
+| `GET`    | `/orders/{id}`                    | pencari/penyedia | Detail pesanan milik pembeli/penyedia |
+| `POST`   | `/orders/{id}/payment`            | pembeli pesanan  | Simulasi pembayaran                   |
+| `POST`   | `/orders/{id}/cancel`             | pembeli pesanan  | Batalkan sebelum dibayar              |
+| `POST`   | `/orders/{id}/delivery`           | penyedia pesanan | Kirim hasil pekerjaan                 |
+| `POST`   | `/orders/{id}/decision`           | pembeli pesanan  | Terima hasil atau ajukan komplain     |
+| `DELETE` | `/orders/{id}/history`            | pembeli pesanan  | Sembunyikan dari riwayat              |
+| `GET`    | `/payments/config`                | publik           | Metode pembayaran yang aktif          |
+| `POST`   | `/payments/orders/{id}/checkout`  | pencari          | Mulai checkout Midtrans Sandbox       |
+| `POST`   | `/payments/orders/{id}/sync`      | pencari          | Sinkronkan status pembayaran          |
+| `POST`   | `/payments/midtrans/notification` | Midtrans         | Webhook status pembayaran             |
+
+### AI, dashboard, dan kesehatan
+
+| Method | Path                  | Akses            | Fungsi                         |
+| ------ | --------------------- | ---------------- | ------------------------------ |
+| `POST` | `/ai/brief-draft`     | pencari/penyedia | Draf brief pesanan dari Gemini |
+| `GET`  | `/dashboard/provider` | penyedia         | Statistik penyedia             |
+| `GET`  | `/health`             | publik           | Status API dan database        |
+
+### Admin
+
+| Method   | Path                              | Fungsi           |
+| -------- | --------------------------------- | ---------------- |
+| `GET`    | `/admin/summary`                  | Ringkasan        |
+| `GET`    | `/admin/orders`                   | Daftar pesanan   |
+| `GET`    | `/admin/orders/{id}`              | Detail pesanan   |
+| `POST`   | `/admin/orders/{id}/review`       | Putuskan pesanan |
+| `GET`    | `/admin/users`                    | Daftar akun      |
+| `POST`   | `/admin/users`                    | Tambah akun      |
+| `PATCH`  | `/admin/users/{id}`               | Ubah akun        |
+| `DELETE` | `/admin/users/{id}`               | Hapus akun       |
+| `GET`    | `/admin/services`                 | Daftar jasa      |
+| `GET`    | `/admin/services/{id}`            | Detail jasa      |
+| `PATCH`  | `/admin/services/{id}/moderation` | Moderasi jasa    |
+| `DELETE` | `/admin/services/{id}`            | Hapus jasa       |
+| `GET`    | `/admin/logs`                     | Log aktivitas    |
+
+Body dan parameter setiap endpoint tercantum di Swagger.
+
 ## Menjalankan aplikasi
 
 ### 1. Prasyarat

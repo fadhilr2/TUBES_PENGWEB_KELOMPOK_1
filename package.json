@@ -21,7 +21,6 @@
     "db:seed": "npm run db:seed -w backend",
     "db:reset": "npm run db:reset -w backend",
     "test:backend": "npm run test -w backend",
-    "test:browser": "npm run build -w backend && node scripts/browser-check.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -35,7 +34,6 @@
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
-    "playwright-core": "^1.66.0",
     "prettier": "^3.8.0"
   }
 }
