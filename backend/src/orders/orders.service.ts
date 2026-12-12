@@ -10,7 +10,6 @@ import {
   FINAL,
   log,
   missing,
-  paginate,
   publicUser,
   publicUserSelect,
 } from '../common/domain';
@@ -47,12 +46,21 @@ export class OrdersService {
         { buyerName: { contains: query.q, mode: 'insensitive' } },
       ];
     }
-    const rows = await this.database.order.findMany({
-      where,
-      include: orderInclude,
-      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-    });
-    return paginate(rows.map(orderDto), query);
+    const { page, pageSize } = query;
+    const [rows, total] = await this.database.$transaction(
+      [
+        this.database.order.findMany({
+          where,
+          include: orderInclude,
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        this.database.order.count({ where }),
+      ],
+      { isolationLevel: 'RepeatableRead' },
+    );
+    return { data: rows.map(orderDto), meta: { page, pageSize, total } };
   }
   async detail(id: string, user: User, admin = false) {
     const where: Prisma.OrderWhereInput = { id };
