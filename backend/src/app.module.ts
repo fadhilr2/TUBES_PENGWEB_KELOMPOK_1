@@ -17,9 +17,10 @@ import { DashboardController } from './dashboard/dashboard.controller';
 import { AdminController } from './admin/admin.controller';
 import { HealthController } from './health/health.controller';
 import { DatabaseService } from './database/database.service';
+import { AiModule } from './ai/ai.module';
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET })],
+  imports: [JwtModule.register({ secret: process.env.JWT_SECRET }), AiModule],
   controllers: [
     AuthController,
     UsersController,

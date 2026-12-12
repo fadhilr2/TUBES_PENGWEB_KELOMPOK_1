@@ -37,3 +37,10 @@ export const uploadLimit = rateLimit({
   legacyHeaders: false,
   handler,
 });
+export const aiLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler,
+});

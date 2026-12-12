@@ -13,6 +13,7 @@ import { storageDirectory } from './media/media.controller';
 import { AppModule } from './app.module';
 import { ApiExceptionFilter, ResponseInterceptor } from './common/http';
 import {
+  aiLimit,
   authAccountLimit,
   authIpLimit,
   csrfSynchronisedProtection,
@@ -99,6 +100,7 @@ export async function createApp() {
   );
   app.use(['/api/v1/auth/login', '/api/v1/auth/register'], authIpLimit, authAccountLimit);
   app.use('/api/v1/media/images', uploadLimit);
+  app.use('/api/v1/ai/brief-draft', aiLimit);
   app.use((request: Request, response: Response, next: NextFunction) => {
     if (
       !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&

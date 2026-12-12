@@ -1,5 +1,6 @@
 import { LuArrowRight } from 'react-icons/lu';
 import Button from '../components/Button';
+import BriefField from '../components/BriefField';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeading, Notice, EmptyState } from '../components/UI';
@@ -223,18 +224,7 @@ function ProjectFieldset({ service, selectedPackage, onPackageChange }) {
           </div>
         </div>
       </div>
-      <div className="field">
-        <label htmlFor="order-brief">Brief proyek</label>
-        <textarea
-          id="order-brief"
-          name="brief"
-          rows="6"
-          minLength="10"
-          maxLength="5000"
-          placeholder="Ceritakan tujuan proyek, gaya yang diinginkan, referensi, dan hasil yang kamu butuhkan."
-          required
-        />
-      </div>
+      <BriefField />
       <div className="field">
         <label htmlFor="order-assets">
           Aset proyek <span className="muted">(opsional)</span>
