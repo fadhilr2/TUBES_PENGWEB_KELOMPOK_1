@@ -28,7 +28,7 @@ export class AiService {
     }
     const model = process.env.GEMINI_MODEL?.trim() || 'gemini-flash-latest';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const signal = AbortSignal.timeout(55000);
+    const signal = AbortSignal.timeout(95000);
     let response: Response;
     try {
       response = await fetch(url, {
