@@ -1,4 +1,5 @@
 import { LuAsterisk } from 'react-icons/lu';
+import { lazy, Suspense } from 'react';
 import Button from './components/Button';
 import { IconContext } from 'react-icons';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
@@ -8,17 +9,18 @@ import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import { EmptyState, Notice } from './components/UI';
 import HomePage from './pages/HomePage';
-import KatalogPage from './pages/KatalogPage';
-import DetailJasaPage from './pages/DetailJasaPage';
-import TambahJasaPage from './pages/TambahJasaPage';
-import MyServicesPage from './pages/MyServicesPage';
-import OrderPage from './pages/OrderPage';
-import PaymentPage from './pages/PaymentPage';
-import HistoryPage from './pages/HistoryPage';
-import ProviderDashboardPage from './pages/ProviderDashboardPage';
-import AuthPage from './pages/AuthPage';
-import ProfilePage from './pages/ProfilePage';
-import AdminPage from './pages/AdminPage';
+
+const KatalogPage = lazy(() => import('./pages/KatalogPage'));
+const DetailJasaPage = lazy(() => import('./pages/DetailJasaPage'));
+const TambahJasaPage = lazy(() => import('./pages/TambahJasaPage'));
+const MyServicesPage = lazy(() => import('./pages/MyServicesPage'));
+const OrderPage = lazy(() => import('./pages/OrderPage'));
+const PaymentPage = lazy(() => import('./pages/PaymentPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const ProviderDashboardPage = lazy(() => import('./pages/ProviderDashboardPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 const memberRoles = ['pencari', 'penyedia'];
 const providerRoles = ['penyedia'];
@@ -125,124 +127,126 @@ function Shell() {
     <>
       <ScrollToTop />
       <Header />
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <PublicRoute>
-              <HomePage />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/katalog"
-          element={
-            <PublicRoute>
-              <KatalogPage key="catalog" />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/favorit"
-          element={
-            <MemberRoute>
-              <KatalogPage key="favorites" />
-            </MemberRoute>
-          }
-        />
-        <Route
-          path="/detail-jasa"
-          element={
-            <PublicRoute>
-              <DetailJasaPage />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/detail-jasa/:serviceId"
-          element={
-            <PublicRoute>
-              <DetailJasaPage />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/tambah-jasa"
-          element={
-            <MemberRoute>
-              <TambahJasaPage />
-            </MemberRoute>
-          }
-        />
-        <Route
-          path="/edit-jasa/:serviceId"
-          element={
-            <ProviderRoute>
-              <TambahJasaPage />
-            </ProviderRoute>
-          }
-        />
-        <Route
-          path="/jasa-saya"
-          element={
-            <MemberRoute>
-              <MyServicesPage />
-            </MemberRoute>
-          }
-        />
-        <Route
-          path="/order"
-          element={
-            <MemberRoute>
-              <OrderPage />
-            </MemberRoute>
-          }
-        />
-        <Route
-          path="/pembayaran/:orderId"
-          element={
-            <MemberRoute>
-              <PaymentPage />
-            </MemberRoute>
-          }
-        />
-        <Route
-          path="/riwayat"
-          element={
-            <MemberRoute>
-              <HistoryPage />
-            </MemberRoute>
-          }
-        />
-        <Route
-          path="/dashboard-penyedia"
-          element={
-            <ProviderRoute>
-              <ProviderDashboardPage />
-            </ProviderRoute>
-          }
-        />
-        <Route path="/login" element={<AuthPage key="login" />} />
-        <Route path="/register" element={<AuthPage key="register" />} />
-        <Route
-          path="/profil"
-          element={
-            <Guard>
-              <ProfilePage />
-            </Guard>
-          }
-        />
-        <Route path="/daftar-penyedia" element={<Navigate to="/profil" replace />} />
-        <Route
-          path="/admin/*"
-          element={
-            <AdminRoute>
-              <AdminPage />
-            </AdminRoute>
-          }
-        />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Suspense fallback={<LoadingPage />}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <PublicRoute>
+                <HomePage />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/katalog"
+            element={
+              <PublicRoute>
+                <KatalogPage key="catalog" />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/favorit"
+            element={
+              <MemberRoute>
+                <KatalogPage key="favorites" />
+              </MemberRoute>
+            }
+          />
+          <Route
+            path="/detail-jasa"
+            element={
+              <PublicRoute>
+                <DetailJasaPage />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/detail-jasa/:serviceId"
+            element={
+              <PublicRoute>
+                <DetailJasaPage />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/tambah-jasa"
+            element={
+              <MemberRoute>
+                <TambahJasaPage />
+              </MemberRoute>
+            }
+          />
+          <Route
+            path="/edit-jasa/:serviceId"
+            element={
+              <ProviderRoute>
+                <TambahJasaPage />
+              </ProviderRoute>
+            }
+          />
+          <Route
+            path="/jasa-saya"
+            element={
+              <MemberRoute>
+                <MyServicesPage />
+              </MemberRoute>
+            }
+          />
+          <Route
+            path="/order"
+            element={
+              <MemberRoute>
+                <OrderPage />
+              </MemberRoute>
+            }
+          />
+          <Route
+            path="/pembayaran/:orderId"
+            element={
+              <MemberRoute>
+                <PaymentPage />
+              </MemberRoute>
+            }
+          />
+          <Route
+            path="/riwayat"
+            element={
+              <MemberRoute>
+                <HistoryPage />
+              </MemberRoute>
+            }
+          />
+          <Route
+            path="/dashboard-penyedia"
+            element={
+              <ProviderRoute>
+                <ProviderDashboardPage />
+              </ProviderRoute>
+            }
+          />
+          <Route path="/login" element={<AuthPage key="login" />} />
+          <Route path="/register" element={<AuthPage key="register" />} />
+          <Route
+            path="/profil"
+            element={
+              <Guard>
+                <ProfilePage />
+              </Guard>
+            }
+          />
+          <Route path="/daftar-penyedia" element={<Navigate to="/profil" replace />} />
+          <Route
+            path="/admin/*"
+            element={
+              <AdminRoute>
+                <AdminPage />
+              </AdminRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
       <Footer />
     </>
   );
