@@ -79,3 +79,4 @@ env.json
 .env.*
 !.env.example
 /backend/storage/
+.vercel/
