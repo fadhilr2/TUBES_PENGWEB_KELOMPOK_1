@@ -133,3 +133,39 @@
     margin-block: -8px;
   }
 }
+
+.ai-search {
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: #fff;
+  padding: 24px;
+  margin-bottom: 35px;
+}
+
+.ai-search form {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.ai-search .field {
+  width: 100%;
+}
+
+.ai-search-title {
+  font-weight: 600;
+  color: #282c38;
+  margin-bottom: 8px;
+}
+
+.ai-search-results {
+  border-top: 1px solid #dcdde1;
+  margin-top: 24px;
+  padding-top: 24px;
+}
+
+.ai-search-reason {
+  font-size: 14px;
+  color: var(--blue);
+  margin: 0;
+}

@@ -3,6 +3,7 @@ import Button from '../components/Button';
 import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useDemo } from '../state/DemoContext';
+import { api } from '../state/api';
 import { categoryLabels, money, servicePrice } from '../state/format';
 import { EmptyState, Notice, PageHeading } from '../components/UI';
 import ServiceCard from '../components/ServiceCard';
@@ -236,6 +237,115 @@ function CatalogFilters({ values, setters, locations, onReset }) {
   );
 }
 
+function AiSearch({ user, services }) {
+  const [need, setNeed] = useState('');
+  const [results, setResults] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setResults(null);
+    setError('');
+    setPending(true);
+    try {
+      const result = await api.request('/services/ai-search', {
+        method: 'POST',
+        body: { need },
+      });
+      setResults(result.data.results);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function handleNeed(event) {
+    setNeed(event.target.value);
+  }
+
+  function closeResults() {
+    setResults(null);
+  }
+
+  if (!user) {
+    return (
+      <section className="ai-search" aria-label="Cari jasa dengan AI">
+        <p className="ai-search-title">Bingung pilih jasa?</p>
+        <p>
+          <Link className="text-link" to="/login">
+            Masuk
+          </Link>{' '}
+          untuk menceritakan kebutuhanmu dan biarkan Gemini memilihkan jasa yang cocok.
+        </p>
+      </section>
+    );
+  }
+
+  const cards = [];
+  if (results) {
+    for (const result of results) {
+      const service = services.find((item) => item.id === result.serviceId);
+      if (!service) {
+        continue;
+      }
+      cards.push(
+        <div className="col" key={service.id}>
+          <ServiceCard service={service} />
+          <p className="ai-search-reason">{result.reason}</p>
+        </div>,
+      );
+    }
+  }
+
+  return (
+    <section className="ai-search" aria-label="Cari jasa dengan AI">
+      <form onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="ai-need" className="ai-search-title">
+            Ceritakan kebutuhanmu, Gemini bantu pilihkan jasanya
+          </label>
+          <textarea
+            id="ai-need"
+            rows="3"
+            minLength="10"
+            maxLength="500"
+            placeholder="Contoh: butuh logo untuk kedai kopi dengan budget sekitar 100 ribu."
+            value={need}
+            onChange={handleNeed}
+          />
+          <small>Jangan menulis data pribadi. Teks ini dikirim ke Gemini.</small>
+        </div>
+        <Button
+          type="submit"
+          className="button button-blue"
+          disabled={pending || need.trim().length < 10}
+        >
+          {pending ? 'Mencari jasa...' : 'Cari dengan AI'}
+        </Button>
+      </form>
+      {error && <Notice type="error">{error}</Notice>}
+      {results && (
+        <div className="ai-search-results" aria-live="polite">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <p className="ai-search-title">Rekomendasi Gemini</p>
+            <Button type="button" className="button button-outline" onClick={closeResults}>
+              Tutup hasil
+            </Button>
+          </div>
+          {cards.length === 0 && (
+            <p>Belum ada jasa yang cocok. Coba jelaskan kebutuhanmu dengan kata lain.</p>
+          )}
+          {cards.length > 0 && (
+            <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">{cards}</div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ViewToggle({ view, setView }) {
   function showGrid() {
     setView('grid');
@@ -420,6 +530,7 @@ export default function KatalogPage() {
       <CatalogHeading favoritesOnly={favoritesOnly} user={user} />
       <section className="page-section">
         <div className="container">
+          {!favoritesOnly && <AiSearch user={user} services={available} />}
           <CatalogFilters
             values={values}
             setters={setters}
