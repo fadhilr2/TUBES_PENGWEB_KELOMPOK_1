@@ -22,7 +22,7 @@ function AddServiceLink({ role }) {
   );
 }
 
-function ServiceItem({ service, onDelete }) {
+function ServiceItem({ service, deletingId, onDelete }) {
   function handleDelete() {
     onDelete(service.id);
   }
@@ -32,6 +32,8 @@ function ServiceItem({ service, onDelete }) {
     hiddenBadge = <span className="status-badge">Disembunyikan admin</span>;
   }
 
+  const isDeleting = deletingId === service.id;
+
   return (
     <div className="col">
       <ServiceCard service={service} />
@@ -40,8 +42,12 @@ function ServiceItem({ service, onDelete }) {
         <Link className="button button-outline" to={`/edit-jasa/${service.id}`}>
           Edit jasa
         </Link>
-        <Button className="button button-danger" onClick={handleDelete}>
-          Hapus jasa
+        <Button
+          className="button button-danger"
+          disabled={Boolean(deletingId)}
+          onClick={handleDelete}
+        >
+          {isDeleting ? 'Menghapus…' : 'Hapus jasa'}
         </Button>
       </div>
     </div>
@@ -70,34 +76,86 @@ function NoServices({ role }) {
 export default function MyServicesPage() {
   useTitle('Jasa saya');
   const { state, user, deleteService } = useDemo();
-  const [error, setError] = useState('');
+  const [notice, setNotice] = useState(null);
+  const [deletingId, setDeletingId] = useState('');
 
-  const services = state.services.filter(function belongsToUser(item) {
+  if (!user) {
+    return (
+      <main>
+        <PageHeading
+          eyebrow="RUANG UNTUK KEAHLIANMU"
+          title={
+            <>
+              Jasa kamu.
+              <br />
+              <em>Karya berikutnya.</em>
+            </>
+          }
+          description="Masuk terlebih dahulu untuk melihat dan mengelola jasa milikmu."
+        />
+        <section className="page-section">
+          <div className="container">
+            <EmptyState
+              title="Masuk untuk melanjutkan"
+              description="Gunakan akunmu untuk melihat dan mengelola daftar jasa."
+            >
+              <Link className="button button-blue" to="/login" state={{ from: '/jasa-saya' }}>
+                Masuk sekarang
+              </Link>
+            </EmptyState>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  const allServices = Array.isArray(state?.services) ? state.services : [];
+  const services = allServices.filter(function belongsToUser(item) {
     return item.ownerId === user.id;
   });
 
   async function handleDelete(id) {
+    if (!id) {
+      setNotice({ type: 'error', message: 'Data jasa tidak valid.' });
+      return;
+    }
+    if (deletingId) {
+      return;
+    }
     const confirmed = window.confirm('Hapus jasa ini beserta ulasannya?');
     if (!confirmed) {
       return;
     }
+    setNotice(null);
+    setDeletingId(id);
     try {
       await deleteService(id);
-      setError('');
+      setNotice({ type: 'success', message: 'Jasa berhasil dihapus.' });
     } catch (cause) {
-      setError(cause.message);
+      setNotice({
+        type: 'error',
+        message: cause?.message || 'Gagal menghapus jasa. Coba lagi.',
+      });
+    } finally {
+      setDeletingId('');
     }
   }
 
-  let errorBox = null;
-  if (error) {
-    errorBox = <Notice type="error">{error}</Notice>;
+  function clearNotice() {
+    setNotice(null);
   }
 
   let content;
   if (services.length > 0) {
     const items = services.map(function renderService(service) {
-      return <ServiceItem key={service.id} service={service} onDelete={handleDelete} />;
+      return (
+        <ServiceItem
+          key={service.id}
+          service={service}
+          deletingId={deletingId}
+          onDelete={handleDelete}
+        />
+      );
     });
     content = <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">{items}</div>;
   } else {
@@ -121,7 +179,11 @@ export default function MyServicesPage() {
       </PageHeading>
       <section className="page-section">
         <div className="container">
-          {errorBox}
+          {notice && (
+            <Notice type={notice.type} onClose={clearNotice}>
+              {notice.message}
+            </Notice>
+          )}
           {content}
         </div>
       </section>

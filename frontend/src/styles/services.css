@@ -30,6 +30,19 @@
   font-size: 14px;
 }
 
+.spellcheck-preview {
+  padding: 16px 20px;
+  border: 1px solid #c8cbd4;
+  border-radius: 12px;
+  background: #ffffff;
+  display: grid;
+  gap: 12px;
+}
+
+.spellcheck-preview p {
+  margin: 0;
+}
+
 @media (max-width: 767px) {
   .package-row {
     grid-template-columns: 1fr;

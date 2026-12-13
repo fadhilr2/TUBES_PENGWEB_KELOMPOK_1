@@ -1,10 +1,44 @@
 import Button from '../../components/Button';
 import { useState } from 'react';
-import { EmptyState, StatusBadge } from '../../components/UI';
+import { EmptyState, Notice, StatusBadge } from '../../components/UI';
 import { money } from '../../state/format';
 import { emptyAccount } from './adminHelpers';
 
-function AccountRow({ account, currentUserId, onEdit, onToggleBlock, onDelete }) {
+function validateAccountForm(form, isEditing) {
+  const name = String(form.name || '').trim();
+  if (name.length < 2 || name.length > 80) {
+    return 'Nama lengkap harus antara 2 sampai 80 karakter.';
+  }
+  const email = String(form.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
+    return 'Masukkan alamat email yang valid (maksimal 120 karakter).';
+  }
+  const password = String(form.password || '');
+  if (!isEditing) {
+    if (password.length < 6 || password.length > 128 || !/\S/.test(password)) {
+      return 'Kata sandi minimal 6 karakter dan tidak boleh hanya spasi.';
+    }
+  } else if (password && (password.length < 6 || password.length > 128 || !/\S/.test(password))) {
+    return 'Kata sandi baru minimal 6 karakter dan tidak boleh hanya spasi.';
+  }
+  const location = String(form.location || '').trim();
+  if (location.length < 2 || location.length > 80) {
+    return 'Kota atau kabupaten harus antara 2 sampai 80 karakter.';
+  }
+  if (!['pencari', 'penyedia'].includes(form.role)) {
+    return 'Pilih peran akun yang valid.';
+  }
+  if (!['aktif', 'diblokir'].includes(form.status)) {
+    return 'Pilih status akun yang valid.';
+  }
+  const balance = Number(form.balance);
+  if (!Number.isInteger(balance) || balance < 0 || balance > 1000000000) {
+    return 'Saldo demo harus bilangan bulat antara 0 sampai 1.000.000.000.';
+  }
+  return '';
+}
+
+function AccountRow({ account, currentUserId, busy, onEdit, onToggleBlock, onDelete }) {
   function handleEdit() {
     onEdit(account);
   }
@@ -28,16 +62,21 @@ function AccountRow({ account, currentUserId, onEdit, onToggleBlock, onDelete })
   } else {
     actions = (
       <div className="d-flex flex-wrap align-items-center gap-3">
-        <Button className="button button-outline" type="button" onClick={handleEdit}>
+        <Button className="button button-outline" type="button" disabled={busy} onClick={handleEdit}>
           Edit
         </Button>
-        <Button className="button button-outline" type="button" onClick={handleToggleBlock}>
+        <Button
+          className="button button-outline"
+          type="button"
+          disabled={busy}
+          onClick={handleToggleBlock}
+        >
           {blockLabel}
         </Button>
         <Button
           className="button button-danger"
           type="button"
-          disabled={account.id === currentUserId}
+          disabled={busy || account.id === currentUserId}
           onClick={handleDelete}
         >
           Hapus
@@ -76,11 +115,14 @@ export default function AccountsTab({
   const [accountForm, setAccountForm] = useState(emptyAccount);
   const [editingId, setEditingId] = useState(null);
   const [accountSearch, setAccountSearch] = useState('');
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   function changeField(event) {
     const newForm = { ...accountForm };
     newForm[event.target.name] = event.target.value;
     setAccountForm(newForm);
+    setFormError('');
   }
 
   function changeSearch(event) {
@@ -90,6 +132,7 @@ export default function AccountsTab({
   function resetForm() {
     setEditingId(null);
     setAccountForm(emptyAccount());
+    setFormError('');
   }
 
   function startEdit(account) {
@@ -103,6 +146,7 @@ export default function AccountsTab({
       location: account.location || '',
       balance: account.balance || 0,
     });
+    setFormError('');
     clearNotice();
     const nameInput = document.querySelector('#account-name');
     if (nameInput) {
@@ -112,45 +156,99 @@ export default function AccountsTab({
 
   async function submitForm(event) {
     event.preventDefault();
-    const accountData = { ...accountForm, balance: Number(accountForm.balance) };
+    if (busy) {
+      return;
+    }
+    setFormError('');
+    const validationError = validateAccountForm(accountForm, Boolean(editingId));
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    const accountData = {
+      ...accountForm,
+      name: String(accountForm.name).trim(),
+      email: String(accountForm.email).trim(),
+      location: String(accountForm.location).trim(),
+      balance: Number(accountForm.balance),
+    };
     let message = 'Akun demo berhasil ditambahkan.';
     if (editingId) {
       accountData.id = editingId;
       message = 'Data akun berhasil diperbarui.';
     }
-    const saved = await runAction(function save() {
-      return saveUser(accountData);
-    }, message);
-    if (saved) {
-      resetForm();
+    setBusy(true);
+    try {
+      const saved = await runAction(async function save() {
+        try {
+          return await saveUser(accountData);
+        } catch (cause) {
+          throw new Error(cause?.message || 'Gagal menyimpan data akun.');
+        }
+      }, message);
+      if (saved) {
+        resetForm();
+      }
+    } finally {
+      setBusy(false);
     }
   }
 
-  function toggleBlock(account) {
+  async function toggleBlock(account) {
+    if (busy || !account?.id || account.role === 'admin') {
+      return;
+    }
+    setFormError('');
     let newStatus = 'diblokir';
     let message = 'Akun berhasil diblokir.';
     if (account.status === 'diblokir') {
       newStatus = 'aktif';
       message = 'Akun diaktifkan kembali.';
     }
-    runAction(function save() {
-      return saveUser({ ...account, password: '', status: newStatus });
-    }, message);
+    setBusy(true);
+    try {
+      await runAction(async function save() {
+        try {
+          return await saveUser({ ...account, password: '', status: newStatus });
+        } catch (cause) {
+          throw new Error(cause?.message || 'Gagal memperbarui status akun.');
+        }
+      }, message);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function removeAccount(account) {
+  async function removeAccount(account) {
+    if (busy || !account?.id || account.role === 'admin' || account.id === currentUser?.id) {
+      return;
+    }
     const confirmed = window.confirm(`Hapus akun ${account.name}?`);
     if (!confirmed) {
       return;
     }
-    runAction(function remove() {
-      return deleteUser(account.id);
-    }, 'Akun berhasil dihapus.');
+    setFormError('');
+    setBusy(true);
+    try {
+      const removed = await runAction(async function remove() {
+        try {
+          return await deleteUser(account.id);
+        } catch (cause) {
+          throw new Error(cause?.message || 'Gagal menghapus akun.');
+        }
+      }, 'Akun berhasil dihapus.');
+      if (removed && editingId === account.id) {
+        resetForm();
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
+  const users = Array.isArray(state?.users) ? state.users : [];
   const searchText = accountSearch.toLowerCase();
-  const filteredAccounts = state.users.filter(function matchAccount(account) {
-    const haystack = `${account.name} ${account.email} ${account.location} ${account.role}`;
+  const filteredAccounts = users.filter(function matchAccount(account) {
+    const haystack = `${account.name} ${account.email} ${account.location || ''} ${account.role}`;
     return haystack.toLowerCase().includes(searchText);
   });
 
@@ -163,6 +261,9 @@ export default function AccountsTab({
     formTitle = 'Edit akun';
     submitLabel = 'Simpan akun';
     passwordLabel = 'Kata sandi baru (opsional)';
+  }
+  if (busy) {
+    submitLabel = 'Memproses…';
   }
 
   let accountList;
@@ -187,7 +288,8 @@ export default function AccountsTab({
                 <AccountRow
                   key={account.id}
                   account={account}
-                  currentUserId={currentUser.id}
+                  currentUserId={currentUser?.id}
+                  busy={busy}
                   onEdit={startEdit}
                   onToggleBlock={toggleBlock}
                   onDelete={removeAccount}
@@ -209,6 +311,11 @@ export default function AccountsTab({
       <section className="panel">
         <p className="eyebrow dark-eyebrow">{formEyebrow}</p>
         <h2>{formTitle}</h2>
+        {formError && (
+          <Notice type="error" onClose={() => setFormError('')}>
+            {formError}
+          </Notice>
+        )}
         <form className="mt-4" onSubmit={submitForm}>
           <div className="row g-4">
             <div className="field col-md-6">
@@ -256,6 +363,7 @@ export default function AccountsTab({
                 name="location"
                 value={accountForm.location}
                 onChange={changeField}
+                minLength="2"
                 maxLength="80"
                 required
               />
@@ -288,12 +396,13 @@ export default function AccountsTab({
                 value={accountForm.balance}
                 onChange={changeField}
                 min="0"
+                max="1000000000"
                 step="1"
                 required
               />
             </div>
             <div className="col-12 d-flex flex-wrap align-items-center gap-3">
-              <Button className="button button-blue" type="submit">
+              <Button className="button button-blue" type="submit" disabled={busy}>
                 {submitLabel}
               </Button>
               {editingId && (
@@ -310,7 +419,7 @@ export default function AccountsTab({
           <div>
             <h2>Daftar akun</h2>
             <p>
-              {filteredAccounts.length} dari {state.users.length} akun
+              {filteredAccounts.length} dari {users.length} akun
             </p>
           </div>
           <div className="field">
