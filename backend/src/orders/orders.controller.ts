@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { AuthRequest, Roles } from '../auth/access';
 import { DecisionDto, DeliveryDto, OrderDto, OrderQuery, PaymentDto } from '../common/dto';
 import { OrdersService } from './orders.service';
+import { ComplaintDraftDto } from './complaint-draft.dto';
 
 @ApiTags('Orders')
 @Roles('pencari', 'penyedia')
@@ -41,6 +42,13 @@ export class OrdersController {
     @Req() request: AuthRequest,
   ) {
     return this.orders.decide(id, request.user.id, body);
+  }
+  @Roles('pencari') @Post(':id/complaint-draft') @HttpCode(200) draftComplaint(
+    @Param('id') id: string,
+    @Body() body: ComplaintDraftDto,
+    @Req() request: AuthRequest,
+  ) {
+    return this.orders.draftComplaint(id, request.user.id, body.notes);
   }
   @Delete(':id/history') @HttpCode(204) hide(@Param('id') id: string, @Req() request: AuthRequest) {
     return this.orders.hide(id, request.user.id);

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeading, Notice, EmptyState, StatusBadge } from '../components/UI';
 import { useDemo } from '../state/DemoContext';
+import { api } from '../state/api';
 import { money } from '../state/format';
 
 const statuses = [
@@ -157,6 +158,83 @@ function DeliverForm({ order, runAction, actions }) {
   );
 }
 
+function ComplaintField({ order }) {
+  const [complaint, setComplaint] = useState('');
+  const [draft, setDraft] = useState('');
+  const [drafting, setDrafting] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleAskAi() {
+    setDraft('');
+    setError('');
+    setDrafting(true);
+    try {
+      const result = await api.request(`/orders/${encodeURIComponent(order.id)}/complaint-draft`, {
+        method: 'POST',
+        body: { notes: complaint },
+      });
+      setDraft(result.data.complaint);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  function handleUseDraft() {
+    setComplaint(draft);
+    setDraft('');
+  }
+
+  function handleChange(event) {
+    setComplaint(event.target.value);
+    setDraft('');
+  }
+
+  return (
+    <div className="field">
+      <label htmlFor={`complaint-${order.id}`}>Alasan komplain</label>
+      <textarea
+        id={`complaint-${order.id}`}
+        name="complaint"
+        rows="3"
+        required
+        minLength="5"
+        maxLength="2000"
+        placeholder="Jelaskan bagian hasil yang tidak sesuai brief."
+        value={complaint}
+        onChange={handleChange}
+      />
+      <div>
+        <Button
+          type="button"
+          className="button button-outline"
+          disabled={drafting || complaint.trim().length < 5}
+          onClick={handleAskAi}
+        >
+          Rapikan dengan AI
+        </Button>
+      </div>
+      {drafting && <Notice>Menyusun draf komplain…</Notice>}
+      {error && <Notice type="error">{error}</Notice>}
+      {draft && (
+        <section className="p-3 border rounded" aria-label="Draf komplain AI" aria-live="polite">
+          <p className="fw-semibold mb-2">Draf komplain AI</p>
+          <p className="preserve-lines text-break">{draft}</p>
+          <div className="d-flex flex-wrap gap-2">
+            <Button type="button" className="button button-blue" onClick={handleUseDraft}>
+              Gunakan draf
+            </Button>
+            <Button type="button" className="button button-outline" onClick={() => setDraft('')}>
+              Abaikan
+            </Button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function AcceptOrComplain({ order, runAction, actions }) {
   const [showComplaint, setShowComplaint] = useState(false);
 
@@ -201,18 +279,7 @@ function AcceptOrComplain({ order, runAction, actions }) {
           onSubmit={handleComplain}
           className="form-stack d-grid gap-4 mt-4"
         >
-          <div className="field">
-            <label htmlFor={`complaint-${order.id}`}>Alasan komplain</label>
-            <textarea
-              id={`complaint-${order.id}`}
-              name="complaint"
-              rows="3"
-              required
-              minLength="5"
-              maxLength="2000"
-              placeholder="Jelaskan bagian hasil yang tidak sesuai brief."
-            />
-          </div>
+          <ComplaintField order={order} />
           <Button className="button button-outline" type="submit">
             Kirim komplain ke admin
           </Button>
