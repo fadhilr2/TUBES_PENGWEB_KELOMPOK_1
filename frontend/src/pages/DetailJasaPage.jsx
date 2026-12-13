@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { EmptyState, Notice, PageHeading } from '../components/UI';
 import { useDemo } from '../state/DemoContext';
+import { api } from '../state/api';
 import { categoryImages, categoryLabels, money, safeUrl } from '../state/format';
 
 const RATING_OPTIONS = [5, 4, 3, 2, 1];
@@ -408,12 +409,55 @@ function ReviewSection({
   onNotice,
   onDelete,
 }) {
+  const [aiSummary, setAiSummary] = useState('');
+  const [summarizing, setSummarizing] = useState(false);
+
+  async function handleSummarize() {
+    setSummarizing(true);
+    try {
+      const result = await api.request(
+        `/services/${encodeURIComponent(service.id)}/reviews/summary`,
+      );
+      setAiSummary(result.data.summary);
+    } catch (cause) {
+      onNotice({ type: 'error', message: cause.message });
+    } finally {
+      setSummarizing(false);
+    }
+  }
+
   let ratingLabel = 'Belum ada rating';
   if (rating) {
     ratingLabel = (
       <>
         <LuStar fill="currentColor" /> {rating} / 5
       </>
+    );
+  }
+
+  let summaryAction = null;
+  if (reviews.length > 0) {
+    summaryAction = (
+      <div className="mb-4">
+        <Button
+          className="button button-outline"
+          type="button"
+          onClick={handleSummarize}
+          disabled={summarizing}
+        >
+          {summarizing ? 'Meringkas ulasan...' : 'Ringkas ulasan dengan AI'}
+        </Button>
+      </div>
+    );
+  }
+
+  let summaryBox = null;
+  if (aiSummary) {
+    summaryBox = (
+      <div className="review-item mb-4">
+        <p className="eyebrow dark-eyebrow">RINGKASAN AI</p>
+        <p className="preserve-lines">{aiSummary}</p>
+      </div>
     );
   }
 
@@ -444,6 +488,8 @@ function ReviewSection({
         </div>
         <span className="rating-label">{ratingLabel}</span>
       </div>
+      {summaryAction}
+      {summaryBox}
       {reviewList}
       <ReviewForm
         user={user}
@@ -770,6 +816,7 @@ export default function DetailJasaPage() {
                     onSelect={handleSelectPackage}
                   />
                   <ReviewSection
+                    key={service.id}
                     reviews={reviews}
                     rating={rating}
                     users={state.users}
