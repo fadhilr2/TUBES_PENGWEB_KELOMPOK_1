@@ -1,6 +1,6 @@
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
-import { Client, database } from '../support/api';
+import { Client, database } from './api';
 
 describe('REST API, domain invariants, isolation, and restart persistence', () => {
   const buyer = new Client();
