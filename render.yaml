@@ -6,7 +6,7 @@ services:
     region: singapore
     branch: main
     buildCommand: npm ci --include=dev --workspace backend --include-workspace-root && npm run db:generate && npm run build --workspace backend
-    startCommand: npm run db:migrate && npm run start --workspace backend
+    startCommand: npm run db:migrate && npm run db:seed && npm run start --workspace backend
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
@@ -30,6 +30,8 @@ services:
       - key: SWAGGER_ENABLED
         value: 'true'
       - key: PAYMENT_DEMO_ENABLED
+        value: 'true'
+      - key: DEMO_SEED_ENABLED
         value: 'true'
       - key: MIDTRANS_SERVER_KEY
         sync: false

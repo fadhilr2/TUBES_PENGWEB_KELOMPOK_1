@@ -20,6 +20,8 @@ import {
   uploadLimit,
 } from './common/security';
 import { usesBearerOnly } from './auth/tokens';
+import { DatabaseService } from './database/database.service';
+import { seedDemoData } from './database/demo-seed';
 
 export async function createApp() {
   const production = process.env.NODE_ENV === 'production';
@@ -183,6 +185,13 @@ export async function createApp() {
 async function bootstrap() {
   try {
     const app = await createApp();
+    if (
+      process.env.NODE_ENV !== 'test' &&
+      process.env.DEMO_SEED_ENABLED !== 'false' &&
+      process.env.PAYMENT_DEMO_ENABLED !== 'false'
+    ) {
+      await seedDemoData(app.get(DatabaseService));
+    }
     const port = Number(process.env.PORT || 3001);
     const host =
       process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');

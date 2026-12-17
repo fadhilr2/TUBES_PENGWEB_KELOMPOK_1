@@ -117,7 +117,7 @@ beforeAll(async () => {
   });
   database = new PrismaClient({ datasourceUrl: environment.DATABASE_URL });
   await database.$executeRawUnsafe(
-    'TRUNCATE "RevokedToken", "BalanceEntry", "ActivityLog", "RecentView", "Favorite", "Review", "Order", "ServicePackage", "Service", "User", "session" CASCADE',
+    'TRUNCATE "Media", "RevokedToken", "BalanceEntry", "ActivityLog", "RecentView", "Favorite", "Review", "Order", "ServicePackage", "Service", "User", "session" CASCADE',
   );
   await seed(database);
   await boot();
