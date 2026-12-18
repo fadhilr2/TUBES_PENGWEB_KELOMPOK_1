@@ -70,13 +70,13 @@ class MediaClient {
   async upload(formData: FormData, useCsrf = true) {
     const headers: Record<string, string> = {
       Origin: origin,
-      Cookie: this.cookieHeader(),
     };
     if (useCsrf) {
       const csrf = await this.json('/auth/csrf');
       assert.equal(csrf.status, 200);
       headers['X-CSRF-Token'] = csrf.body.data.token;
     }
+    headers.Cookie = this.cookieHeader();
     const response = await fetch(`${rootUrl}/api/v1/media/images`, {
       method: 'POST',
       headers,

@@ -164,14 +164,16 @@ describe('REST API, domain invariants, isolation, and restart persistence', () =
   });
 
   const makeOrder = async (client: Client, service = createdService) => {
+    const attachments = [{ name: 'brief.pdf', size: 1024, type: 'application/pdf' }];
     const result = await client.mutate('/orders', 'POST', {
       serviceId: service.id,
       packageId: service.packages[0].id,
       brief: 'A valid brief for testing',
       paymentMethod: 'bca',
-      attachments: [],
+      attachments,
     });
     assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.deepEqual(result.body.data.attachments, attachments);
     return result.body.data;
   };
   const deliverAndReview = async (order: any, client = buyer, accepted = true) => {
