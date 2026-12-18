@@ -1,4 +1,5 @@
 import { MediaController } from './media/media.controller';
+import { MediaService } from './media/media.service';
 import { PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
 import { Module } from '@nestjs/common';
@@ -39,6 +40,7 @@ import { AiModule } from './ai/ai.module';
     ServicesService,
     OrdersService,
     PaymentsService,
+    MediaService,
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })
