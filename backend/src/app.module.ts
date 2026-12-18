@@ -19,9 +19,10 @@ import { AdminController } from './admin/admin.controller';
 import { HealthController } from './health/health.controller';
 import { DatabaseService } from './database/database.service';
 import { AiModule } from './ai/ai.module';
+import { SpellCheckModule } from './spellcheck/spellcheck.module';
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET }), AiModule],
+  imports: [JwtModule.register({ secret: process.env.JWT_SECRET }), AiModule, SpellCheckModule],
   controllers: [
     AuthController,
     UsersController,
