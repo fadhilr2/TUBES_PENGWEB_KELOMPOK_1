@@ -26,7 +26,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-flash-latest
+        value: gemini-3.5-flash-lite
       - key: SWAGGER_ENABLED
         value: 'true'
       - key: PAYMENT_DEMO_ENABLED
