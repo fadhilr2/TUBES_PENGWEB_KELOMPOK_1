@@ -367,23 +367,6 @@ function ReviewItem({ review, users, currentUser, onDelete }) {
 }
 
 function ReviewForm({ user, available, service, ownReview, saveReview, onNotice }) {
-  if (user && user.role === 'pencari' && available) {
-    let ownId = 'new';
-    let ownUpdatedAt = '';
-    if (ownReview) {
-      ownId = ownReview.id || 'new';
-      ownUpdatedAt = ownReview.updatedAt || '';
-    }
-    return (
-      <ReviewEditor
-        key={`${ownId}-${ownUpdatedAt}`}
-        existing={ownReview}
-        serviceId={service.id}
-        saveReview={saveReview}
-        onNotice={onNotice}
-      />
-    );
-  }
   if (!user) {
     return (
       <Link className="text-link" to="/login" state={{ from: `/detail-jasa/${service.id}` }}>
@@ -394,7 +377,30 @@ function ReviewForm({ user, available, service, ownReview, saveReview, onNotice 
       </Link>
     );
   }
-  return <p className="demo-note">Ulasan dapat ditulis melalui akun pencari jasa.</p>;
+  if (user.role === 'admin') {
+    return <p className="demo-note">Akun admin tidak dapat menulis ulasan.</p>;
+  }
+  if (user.id === service.ownerId) {
+    return <p className="demo-note">Kamu tidak dapat mengulas jasa sendiri.</p>;
+  }
+  if (!available) {
+    return null;
+  }
+  let ownId = 'new';
+  let ownUpdatedAt = '';
+  if (ownReview) {
+    ownId = ownReview.id || 'new';
+    ownUpdatedAt = ownReview.updatedAt || '';
+  }
+  return (
+    <ReviewEditor
+      key={`${ownId}-${ownUpdatedAt}`}
+      existing={ownReview}
+      serviceId={service.id}
+      saveReview={saveReview}
+      onNotice={onNotice}
+    />
+  );
 }
 
 function ReviewSection({
@@ -538,8 +544,8 @@ function OrderAction({ user, isOwner, available, service, orderPath }) {
       </Link>
     );
   }
-  if (user && (user.role === 'penyedia' || user.role === 'admin')) {
-    return <p className="demo-note">Pemesanan tersedia untuk akun pencari jasa.</p>;
+  if (user && user.role === 'admin') {
+    return <p className="demo-note">Akun admin tidak dapat memesan jasa.</p>;
   }
   if (available) {
     return (

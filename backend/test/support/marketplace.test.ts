@@ -151,7 +151,16 @@ describe('REST API, domain invariants, isolation, and restart persistence', () =
       ).status,
       200,
     );
-    assert.equal((await seller.mutate('/reviews/' + review.body.data.id, 'DELETE')).status, 403);
+    assert.equal((await seller.mutate('/reviews/' + review.body.data.id, 'DELETE')).status, 404);
+    assert.equal(
+      (
+        await seller.mutate(`/services/${createdService.id}/reviews`, 'POST', {
+          rating: 5,
+          comment: 'Own service',
+        })
+      ).status,
+      400,
+    );
     assert.equal((await buyer.mutate('/reviews/' + review.body.data.id, 'DELETE')).status, 204);
     await admin.mutate(`/admin/services/${createdService.id}/moderation`, 'PATCH', {
       hidden: true,

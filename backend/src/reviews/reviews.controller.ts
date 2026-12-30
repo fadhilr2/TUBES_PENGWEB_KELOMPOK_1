@@ -149,7 +149,7 @@ export class ReviewsController {
       summary,
     };
   }
-  @Roles('pencari')
+  @Roles('pencari', 'penyedia')
   @Post('services/:id/reviews')
   async create(
     @Param('id') serviceId: string,
@@ -158,7 +158,7 @@ export class ReviewsController {
   ) {
     return this.save(serviceId, body, request);
   }
-  @Roles('pencari')
+  @Roles('pencari', 'penyedia')
   @Patch('reviews/:id')
   async update(@Param('id') id: string, @Body() body: ReviewDto, @Req() request: AuthRequest) {
     const existing = await this.database.review.findFirst({
@@ -194,7 +194,7 @@ export class ReviewsController {
       return result;
     });
   }
-  @Roles('pencari')
+  @Roles('pencari', 'penyedia')
   @Delete('reviews/:id')
   @HttpCode(204)
   async remove(@Param('id') id: string, @Req() request: AuthRequest) {
