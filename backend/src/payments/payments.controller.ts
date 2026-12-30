@@ -14,13 +14,13 @@ export class PaymentsController {
       sandbox: process.env.MIDTRANS_IS_PRODUCTION !== 'true',
     };
   }
-  @Roles('pencari')
+  @Roles('pencari', 'penyedia')
   @Post('orders/:id/checkout')
   @HttpCode(200)
   checkout(@Param('id') id: string, @Req() request: AuthRequest) {
     return this.payments.checkout(id, request.user.id);
   }
-  @Roles('pencari')
+  @Roles('pencari', 'penyedia')
   @Post('orders/:id/sync')
   @HttpCode(200)
   sync(@Param('id') id: string, @Req() request: AuthRequest) {
