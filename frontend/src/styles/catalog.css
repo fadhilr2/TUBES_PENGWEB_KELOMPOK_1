@@ -169,3 +169,9 @@
   color: var(--blue);
   margin: 0;
 }
+
+.ai-search-note {
+  font-size: 14px;
+  color: #51545d;
+  margin: 8px 0 20px;
+}

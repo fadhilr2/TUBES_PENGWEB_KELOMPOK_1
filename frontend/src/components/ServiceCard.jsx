@@ -2,7 +2,7 @@ import { LuHeart, LuStar } from 'react-icons/lu';
 import Button from './Button';
 import { Link } from 'react-router-dom';
 import { useDemo } from '../state/DemoContext';
-import { categoryImages, categoryLabels, money, servicePrice } from '../state/format';
+import { categoryImages, categoryLabels, imageSrcSet, money, servicePrice } from '../state/format';
 
 export default function ServiceCard({ service }) {
   const { state, user, toggleFavorite } = useDemo();
@@ -53,6 +53,8 @@ export default function ServiceCard({ service }) {
         <Link to={'/detail-jasa/' + service.id} aria-label={'Lihat ' + service.title}>
           <img
             src={imageSource}
+            srcSet={imageSrcSet(imageSource)}
+            sizes="(min-width: 992px) 416px, (min-width: 768px) 50vw, calc(100vw - 40px)"
             alt={'Ilustrasi ' + service.title}
             width="640"
             height="426"
