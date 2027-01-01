@@ -27,6 +27,13 @@ export const categoryImages = {
   foto: '/assets/images/nusa-social.webp',
 };
 
+export function imageSrcSet(src) {
+  if (typeof src !== 'string' || !/^\/assets\/images\/[\w-]+\.webp$/.test(src)) {
+    return undefined;
+  }
+  return `${src.replace('.webp', '-768.webp')} 768w, ${src} 1280w`;
+}
+
 export function servicePrice(service) {
   let packages = [];
   if (service && service.packages) {
