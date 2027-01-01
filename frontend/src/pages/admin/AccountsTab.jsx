@@ -62,7 +62,12 @@ function AccountRow({ account, currentUserId, busy, onEdit, onToggleBlock, onDel
   } else {
     actions = (
       <div className="d-flex flex-wrap align-items-center gap-3">
-        <Button className="button button-outline" type="button" disabled={busy} onClick={handleEdit}>
+        <Button
+          className="button button-outline"
+          type="button"
+          disabled={busy}
+          onClick={handleEdit}
+        >
           Edit
         </Button>
         <Button
@@ -183,7 +188,7 @@ export default function AccountsTab({
         try {
           return await saveUser(accountData);
         } catch (cause) {
-          throw new Error(cause?.message || 'Gagal menyimpan data akun.');
+          throw new Error(cause?.message || 'Gagal menyimpan data akun.', { cause });
         }
       }, message);
       if (saved) {
@@ -211,7 +216,7 @@ export default function AccountsTab({
         try {
           return await saveUser({ ...account, password: '', status: newStatus });
         } catch (cause) {
-          throw new Error(cause?.message || 'Gagal memperbarui status akun.');
+          throw new Error(cause?.message || 'Gagal memperbarui status akun.', { cause });
         }
       }, message);
     } finally {
@@ -234,7 +239,7 @@ export default function AccountsTab({
         try {
           return await deleteUser(account.id);
         } catch (cause) {
-          throw new Error(cause?.message || 'Gagal menghapus akun.');
+          throw new Error(cause?.message || 'Gagal menghapus akun.', { cause });
         }
       }, 'Akun berhasil dihapus.');
       if (removed && editingId === account.id) {

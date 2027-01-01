@@ -106,6 +106,7 @@ export class ReviewDto {
 export class AttachmentDto {
   @ApiProperty() @IsString() @Length(1, 255) name!: string;
   @ApiProperty() @IsInt() @Min(0) @Max(524288000) size!: number;
+  @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(255) type?: string;
 }
 export class OrderDto {
   @ApiProperty() @IsString() @Length(1, 100) serviceId!: string;

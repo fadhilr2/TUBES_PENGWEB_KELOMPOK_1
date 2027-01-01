@@ -1,6 +1,6 @@
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
-import { Client, database } from '../support/api';
+import { Client, database } from './api';
 
 describe('REST API, domain invariants, isolation, and restart persistence', () => {
   const buyer = new Client();
@@ -151,7 +151,16 @@ describe('REST API, domain invariants, isolation, and restart persistence', () =
       ).status,
       200,
     );
-    assert.equal((await seller.mutate('/reviews/' + review.body.data.id, 'DELETE')).status, 403);
+    assert.equal((await seller.mutate('/reviews/' + review.body.data.id, 'DELETE')).status, 404);
+    assert.equal(
+      (
+        await seller.mutate(`/services/${createdService.id}/reviews`, 'POST', {
+          rating: 5,
+          comment: 'Own service',
+        })
+      ).status,
+      400,
+    );
     assert.equal((await buyer.mutate('/reviews/' + review.body.data.id, 'DELETE')).status, 204);
     await admin.mutate(`/admin/services/${createdService.id}/moderation`, 'PATCH', {
       hidden: true,
@@ -164,14 +173,16 @@ describe('REST API, domain invariants, isolation, and restart persistence', () =
   });
 
   const makeOrder = async (client: Client, service = createdService) => {
+    const attachments = [{ name: 'brief.pdf', size: 1024, type: 'application/pdf' }];
     const result = await client.mutate('/orders', 'POST', {
       serviceId: service.id,
       packageId: service.packages[0].id,
       brief: 'A valid brief for testing',
       paymentMethod: 'bca',
-      attachments: [],
+      attachments,
     });
     assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.deepEqual(result.body.data.attachments, attachments);
     return result.body.data;
   };
   const deliverAndReview = async (order: any, client = buyer, accepted = true) => {
@@ -205,7 +216,7 @@ describe('REST API, domain invariants, isolation, and restart persistence', () =
     await outsider.register('Outsider');
     assert.equal((await outsider.send('/orders/' + createdOrder.id)).status, 404);
     assert.equal(
-      (await outsider.mutate(`/orders/${createdOrder.id}/payment`, 'POST', { success: true }))
+      (await outsider.mutate(`/orders/${createdOrder.id}/payment`, 'POST', { success: false }))
         .status,
       404,
     );
@@ -402,17 +413,23 @@ describe('REST API, domain invariants, isolation, and restart persistence', () =
       200,
     );
     assert.equal((await converted.send('/auth/me')).body.data.role, 'penyedia');
-    assert.equal(
-      (
-        await converted.mutate('/orders', 'POST', {
-          serviceId: 't1',
-          packageId: 't1-p1',
-          brief: 'Another order',
-          paymentMethod: 'bca',
-        })
-      ).status,
-      403,
+    const providerOrder = await makeOrder(
+      converted,
+      (await converted.send('/services/t1')).body.data,
     );
+    for (const path of [
+      `/payments/orders/${providerOrder.id}/checkout`,
+      `/payments/orders/${providerOrder.id}/sync`,
+      `/orders/${providerOrder.id}/complaint-draft`,
+    ]) {
+      assert.notEqual((await converted.mutate(path, 'POST', { notes: 'Late' })).status, 403, path);
+    }
+    assert.equal(
+      (await converted.mutate(`/orders/${providerOrder.id}/payment`, 'POST', { success: false }))
+        .status,
+      200,
+    );
+    assert.equal((await converted.mutate(`/orders/${providerOrder.id}/cancel`, 'POST')).status, 200);
     assert.equal((await converted.mutate(`/orders/${order.id}/cancel`, 'POST')).status, 200);
     assert.equal(
       (await converted.mutate('/users/me', 'DELETE', { confirmation: 'HAPUS' })).status,

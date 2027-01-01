@@ -16,7 +16,7 @@ export class OrdersController {
   @Get(':id') detail(@Param('id') id: string, @Req() request: AuthRequest) {
     return this.orders.detail(id, request.user);
   }
-  @Roles('pencari') @Post() create(@Body() body: OrderDto, @Req() request: AuthRequest) {
+  @Post() create(@Body() body: OrderDto, @Req() request: AuthRequest) {
     return this.orders.create(request.user, body);
   }
   @Post(':id/payment') @HttpCode(200) payment(
@@ -43,7 +43,7 @@ export class OrdersController {
   ) {
     return this.orders.decide(id, request.user.id, body);
   }
-  @Roles('pencari') @Post(':id/complaint-draft') @HttpCode(200) draftComplaint(
+  @Post(':id/complaint-draft') @HttpCode(200) draftComplaint(
     @Param('id') id: string,
     @Body() body: ComplaintDraftDto,
     @Req() request: AuthRequest,

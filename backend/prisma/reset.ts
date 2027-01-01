@@ -22,7 +22,7 @@ async function reset() {
   const database = new PrismaClient();
   try {
     await database.$executeRawUnsafe(
-      'TRUNCATE "BalanceEntry", "ActivityLog", "RecentView", "Favorite", "Review", "Order", "ServicePackage", "Service", "User", "session" CASCADE',
+      'TRUNCATE "Media", "BalanceEntry", "ActivityLog", "RecentView", "Favorite", "Review", "Order", "ServicePackage", "Service", "User", "session" CASCADE',
     );
     await seed(database);
   } finally {

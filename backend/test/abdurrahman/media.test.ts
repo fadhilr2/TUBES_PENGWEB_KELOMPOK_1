@@ -70,13 +70,13 @@ class MediaClient {
   async upload(formData: FormData, useCsrf = true) {
     const headers: Record<string, string> = {
       Origin: origin,
-      Cookie: this.cookieHeader(),
     };
     if (useCsrf) {
       const csrf = await this.json('/auth/csrf');
       assert.equal(csrf.status, 200);
       headers['X-CSRF-Token'] = csrf.body.data.token;
     }
+    headers.Cookie = this.cookieHeader();
     const response = await fetch(`${rootUrl}/api/v1/media/images`, {
       method: 'POST',
       headers,
@@ -113,7 +113,7 @@ beforeAll(async () => {
   });
   database = new PrismaClient({ datasourceUrl: testUrl });
   await database.$executeRawUnsafe(
-    'TRUNCATE "RevokedToken", "BalanceEntry", "ActivityLog", "RecentView", "Favorite", "Review", "Order", "ServicePackage", "Service", "User", "session" CASCADE',
+    'TRUNCATE "Media", "RevokedToken", "BalanceEntry", "ActivityLog", "RecentView", "Favorite", "Review", "Order", "ServicePackage", "Service", "User", "session" CASCADE',
   );
   await seed(database);
 
@@ -149,7 +149,11 @@ describe('/api/v1/media/images REST, DTO, and Prisma CRUD integration tests', ()
 
     const anonymous = new MediaClient();
     const anonForm = new FormData();
-    anonForm.append('file', new Blob([new Uint8Array(validPng)], { type: 'image/png' }), 'test.png');
+    anonForm.append(
+      'file',
+      new Blob([new Uint8Array(validPng)], { type: 'image/png' }),
+      'test.png',
+    );
     mediaRequestCount++;
     assert.equal((await anonymous.upload(anonForm, true)).status, 401);
     mediaRequestCount++;
@@ -298,7 +302,10 @@ describe('/api/v1/media/images REST, DTO, and Prisma CRUD integration tests', ()
     const deleteBlocked = await provider.mutate(`/media/images/${created.id}`, 'DELETE');
     assert.equal(deleteBlocked.status, 409);
 
-    assert.equal((await provider.mutate(`/services/${createdService.body.data.id}`, 'DELETE')).status, 204);
+    assert.equal(
+      (await provider.mutate(`/services/${createdService.body.data.id}`, 'DELETE')).status,
+      204,
+    );
 
     mediaRequestCount++;
     const deleted = await provider.mutate(`/media/images/${created.id}`, 'DELETE');

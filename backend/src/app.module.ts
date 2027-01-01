@@ -1,4 +1,5 @@
 import { MediaController } from './media/media.controller';
+import { MediaService } from './media/media.service';
 import { PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
 import { Module } from '@nestjs/common';
@@ -18,9 +19,10 @@ import { AdminController } from './admin/admin.controller';
 import { HealthController } from './health/health.controller';
 import { DatabaseService } from './database/database.service';
 import { AiModule } from './ai/ai.module';
+import { SpellCheckModule } from './spellcheck/spellcheck.module';
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET }), AiModule],
+  imports: [JwtModule.register({ secret: process.env.JWT_SECRET }), AiModule, SpellCheckModule],
   controllers: [
     AuthController,
     UsersController,
@@ -39,6 +41,7 @@ import { AiModule } from './ai/ai.module';
     ServicesService,
     OrdersService,
     PaymentsService,
+    MediaService,
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })

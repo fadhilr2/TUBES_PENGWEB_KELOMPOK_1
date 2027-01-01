@@ -55,6 +55,7 @@ model User {
   recent         RecentView[]
   logs           ActivityLog[]
   entries        BalanceEntry[]
+  media          Media[]
 }
 
 model Service {
@@ -216,4 +217,20 @@ model RevokedToken {
   createdAt DateTime @default(now())
 
   @@index([expiresAt])
+}
+
+model Media {
+  id        String    @id @default(uuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id])
+  filename  String
+  url       String
+  mimeType  String
+  size      Int
+  altText   String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([ownerId, deletedAt])
 }
