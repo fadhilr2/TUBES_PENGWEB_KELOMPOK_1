@@ -230,7 +230,6 @@ Environment lokal, database, `node_modules`, build output, dan artefak pengujian
 - [Frontend](frontend/README.md): halaman, komponen, ikon, konfigurasi API, dan pengujian UI.
 - [Backend](backend/README.md): database, environment, endpoint, autentikasi, dan aturan transaksi.
 - [Deployment](backend/README.md#deployment-sewaskill): konfigurasi Neon, Render, Vercel, dan verifikasi produksi.
-- [Tugas 12 bagian Katalog](docs/tugas12-ejenia.md): unit test fungsi katalog, audit Lighthouse, dan optimisasi performa.
 
 ## Tim pengembang
 
